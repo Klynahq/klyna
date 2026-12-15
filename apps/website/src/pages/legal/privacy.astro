@@ -13,17 +13,23 @@ import LegalLayout from '../../layouts/LegalLayout.astro';
     here in plain English.
   </p>
 
+  <p>
+    This page describes the Klyna website and some locally installed tools. Hosted Shopify
+    apps may process store data on Klyna's servers. For Klyna Bundles, read the
+    <a href="/legal/shopify-bundles-privacy">Klyna Bundles Privacy Policy</a>.
+  </p>
+
   <h2>1. The short version</h2>
   <ul>
     <li>No third-party analytics on klyna.dev. No Google Analytics, no Plausible, no Fathom.</li>
     <li>No tracking cookies. The only cookie we set is a session cookie on the admin panel.</li>
     <li>
-      BYOK keys (OpenAI, Groq, Gemini, etc.) are stored inside your WordPress or Shopify
-      install. They are never proxied through, copied to, or logged by klyna.dev.
+      Some locally installed tools keep BYOK keys in your own environment. Hosted Shopify
+      apps may store and use a key you provide for optional AI features; see their app-specific policy.
     </li>
     <li>
-      We do not see your site's posts, products, customers, orders, search queries, or AI
-      prompts. Klyna tools run inside your environment.
+      The Klyna website does not request your store's catalog or orders. Hosted Shopify apps
+      may process product and order data to provide their features.
     </li>
   </ul>
 
@@ -75,8 +81,7 @@ import LegalLayout from '../../layouts/LegalLayout.astro';
   <h2>3. What we DO NOT collect</h2>
   <ul>
     <li>Visitor analytics on klyna.dev (no pageviews, no sessions, no fingerprints).</li>
-    <li>BYOK API keys (they never leave your WordPress / Shopify database).</li>
-    <li>Your site's content: posts, products, customer records, orders, drafts.</li>
+    <li>Store data through the public Klyna website itself. Hosted Shopify apps have separate data practices.</li>
     <li>Search queries you make inside our plugins.</li>
     <li>The prompts or completions you send to AI providers via our BYOK flow.</li>
     <li>Long-term IP addresses (we drop them at the edge before writing).</li>
