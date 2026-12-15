@@ -65,7 +65,7 @@ function slugify(s: string): string {
 export const loader = async ({ params, request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const isNew = params.id === 'new';
-  const plan = await getShopPlan(session.shop, request);
+  const plan = await getShopPlan(admin, session.shop);
   const upgradeUrl = getPlanSelectionUrl(session.shop);
 
   if (isNew) {
@@ -219,7 +219,7 @@ export const action = async ({ params, request }: ActionFunctionArgs) => {
   }
 
   if (isNew) {
-    const plan = await getShopPlan(shop, request);
+    const plan = await getShopPlan(admin, shop);
     const bundleCount = await prisma.bundle.count({ where: { shop } });
     if (bundleCount >= plan.maxBundles) {
       return json({ ok: false, error: planLimitMessage(plan, 'bundles') }, { status: 402 });

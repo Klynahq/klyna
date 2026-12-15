@@ -1,4 +1,4 @@
-import prisma from '../db.server';
+import type { AdminClient } from './admin.server';
 
 export type PlanKey = 'starter' | 'growth' | 'pro';
 
@@ -53,48 +53,68 @@ export function planDefinition(key: PlanKey, rawHandle: string | null = null): P
   return { key, rawHandle, ...PLAN_LIMITS[key] };
 }
 
-function planHandleFromRequest(request: Request): string | null {
-  const url = new URL(request.url);
-  return (
-    url.searchParams.get('plan_handle') ??
-    url.searchParams.get('plan') ??
-    url.searchParams.get('planHandle')
-  );
-}
-
-async function persistPlanFromRequest(shop: string, request: Request): Promise<PlanAccess | null> {
-  const rawHandle = planHandleFromRequest(request);
-  const key = normalizePlanHandle(rawHandle);
-  if (!key) return null;
-
-  await prisma.shopPlan.upsert({
-    where: { shop },
-    update: {
-      handle: key,
-      rawHandle,
-      source: 'shopify_app_pricing_redirect',
-      selectedAt: new Date(),
-    },
-    create: {
-      shop,
-      handle: key,
-      rawHandle,
-      source: 'shopify_app_pricing_redirect',
-    },
-  });
-
-  return planDefinition(key, rawHandle);
-}
-
-export async function getShopPlan(shop: string, request?: Request): Promise<PlanAccess> {
-  if (request) {
-    const redirectedPlan = await persistPlanFromRequest(shop, request);
-    if (redirectedPlan) return redirectedPlan;
+export async function getShopPlan(admin: AdminClient, shop: string): Promise<PlanAccess> {
+  const token = process.env.SHOPIFY_PARTNER_API_ACCESS_TOKEN;
+  const partnerId = process.env.SHOPIFY_PARTNER_ID;
+  if (!token || !partnerId || !/^\d+$/.test(partnerId)) {
+    throw new Error('Partner API billing verification is not configured');
   }
 
-  const saved = await prisma.shopPlan.findUnique({ where: { shop } });
-  const key = normalizePlanHandle(saved?.handle) ?? 'starter';
-  return planDefinition(key, saved?.rawHandle ?? null);
+  const identityResponse = await admin.graphql(`#graphql
+    query BillingIdentity {
+      shop { id myshopifyDomain }
+      app { id }
+    }
+  `);
+  if (!identityResponse.ok) throw new Error('Unable to verify Shopify billing identity');
+  const identity = (await identityResponse.json()) as {
+    data?: { shop?: { id: string; myshopifyDomain: string }; app?: { id: string } };
+    errors?: unknown;
+  };
+  const shopId = identity.data?.shop?.id;
+  const appId = identity.data?.app?.id;
+  if (
+    identity.errors ||
+    identity.data?.shop?.myshopifyDomain !== shop ||
+    !shopId?.startsWith('gid://shopify/Shop/') ||
+    !appId?.startsWith('gid://shopify/App/')
+  ) {
+    throw new Error('Unable to verify Shopify billing identity');
+  }
+
+  const response = await fetch(`https://partners.shopify.com/${partnerId}/api/2026-10/graphql.json`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Shopify-Access-Token': token,
+    },
+    body: JSON.stringify({
+      query: `query ActiveSubscription($appId: ID!, $shopId: ID!) {
+        activeSubscription(appId: $appId, shopId: $shopId) {
+          items { handle }
+        }
+      }`,
+      variables: { appId, shopId },
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error(`Partner API billing verification failed (${response.status})`);
+  const result = (await response.json()) as {
+    data?: { activeSubscription?: { items: { handle: string | null }[] } | null };
+    errors?: unknown;
+  };
+  if (result.errors || !result.data || result.data.activeSubscription === undefined) {
+    throw new Error('Partner API billing verification returned an invalid response');
+  }
+  const subscription = result.data.activeSubscription;
+  if (!subscription) return planDefinition('starter');
+
+  const rawHandle = subscription.items.map((item) => item.handle).find((handle) =>
+    normalizePlanHandle(handle),
+  );
+  const key = normalizePlanHandle(rawHandle);
+  if (!key) throw new Error('Partner API returned an unrecognized subscription plan');
+  return planDefinition(key, rawHandle);
 }
 
 export function getPlanSelectionUrl(shop: string): string {

@@ -6,7 +6,6 @@ import polarisStyles from '@shopify/polaris/build/esm/styles.css?url';
 import { AppProvider } from '@shopify/shopify-app-remix/react';
 import { boundary } from '@shopify/shopify-app-remix/server';
 import { useEmbeddedRoute } from '../lib/embedded-routes';
-import { getShopPlan } from '../lib/plans.server';
 import { authenticate } from '../shopify.server';
 
 export const links = () => [
@@ -15,8 +14,7 @@ export const links = () => [
 ];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
-  await getShopPlan(session.shop, request);
+  await authenticate.admin(request);
   return { apiKey: process.env.SHOPIFY_API_KEY ?? '' };
 };
 

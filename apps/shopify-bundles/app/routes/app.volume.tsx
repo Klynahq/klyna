@@ -51,8 +51,8 @@ function tierId(): string {
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
-  const plan = await getShopPlan(session.shop, request);
+  const { admin, session } = await authenticate.admin(request);
+  const plan = await getShopPlan(admin, session.shop);
   const tiers = await prisma.volumeTier.findMany({
     where: { shop: session.shop },
     orderBy: [{ productTitle: 'asc' }, { minQuantity: 'asc' }],
@@ -89,7 +89,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     return json({ products });
   }
 
-  const plan = await getShopPlan(shop, request);
+  const plan = await getShopPlan(admin, shop);
 
   if (intent === 'deleteProduct') {
     const productGid = String(form.get('productGid') ?? '');

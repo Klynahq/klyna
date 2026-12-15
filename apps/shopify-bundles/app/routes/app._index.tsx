@@ -27,7 +27,7 @@ const WINDOW_DAYS = 30;
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const shop = session.shop;
-  const plan = await getShopPlan(shop, request);
+  const plan = await getShopPlan(admin, shop);
 
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
 

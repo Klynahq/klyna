@@ -25,8 +25,8 @@ import { recordUsageEvent } from '../lib/usage.server';
 import { authenticate } from '../shopify.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
-  const plan = await getShopPlan(session.shop, request);
+  const { admin, session } = await authenticate.admin(request);
+  const plan = await getShopPlan(admin, session.shop);
   const bundles = await prisma.bundle.findMany({
     where: { shop: session.shop },
     orderBy: { updatedAt: 'desc' },

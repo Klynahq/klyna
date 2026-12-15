@@ -139,8 +139,10 @@ and App Store screenshots before submission.** Honest notes:
       live store, verify the discount appears under Discounts → Automatic. The
       builder saves a bundle as **draft** (not active) if the discount call
       fails, so the admin never shows an unenforceable price.
+- ✅ Shopify App Pricing access checks use the Partner API's active subscription;
+      redirect parameters and legacy saved plan rows never grant paid access.
 - 🔜 Not yet: protected-data FBT, order-attribution analytics, scheduled FBT
-      refresh, Shopify Functions-based bundle pricing, and managed billing.
+      refresh, and Shopify Functions-based bundle pricing.
 
 ## Deploy
 
@@ -159,3 +161,7 @@ version draft for App Store review.
 - **No paid APIs.** Catalog search and discount creation run against the free
   Shopify Admin API. Future FBT analysis is local market-basket analysis — no
   third-party ML service.
+- **Billing verification** requires `SHOPIFY_PARTNER_ID` and a secret
+  `SHOPIFY_PARTNER_API_ACCESS_TOKEN` from a Partner API client with Manage apps
+  permission. Configure both in the deployment environment. An unavailable
+  Partner API fails verification instead of falling back to a URL plan handle.
