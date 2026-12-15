@@ -15,10 +15,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     prisma.volumeTier.deleteMany({ where: { shop } }),
     prisma.fbtPair.deleteMany({ where: { shop } }),
     prisma.shopSettings.deleteMany({ where: { shop } }),
+    prisma.shopPlan.deleteMany({ where: { shop } }),
     prisma.bundleSale.deleteMany({ where: { shop } }),
     prisma.aiSettings.deleteMany({ where: { shop } }),
     prisma.aiUsage.deleteMany({ where: { shop } }),
     prisma.bundleSuggestion.deleteMany({ where: { shop } }),
+    prisma.usageEvent.deleteMany({ where: { shop } }),
     prisma.session.deleteMany({ where: { shop } }),
   ]);
 
